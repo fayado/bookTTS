@@ -154,3 +154,21 @@ def download_book_zip(book_id: int, db: Session = Depends(get_db)) -> FileRespon
         raise HTTPException(status_code=404, detail="No generated audio found")
     zip_path = storage.build_book_zip(book_id, files)
     return FileResponse(zip_path, media_type="application/zip", filename=zip_path.name)
+
+
+@router.delete("/jobs/{job_id}")
+def delete_job(job_id: int, db: Session = Depends(get_db)) -> dict[str, str]:
+    job = db.get(TTSJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if job.status == "running":
+        raise HTTPException(status_code=400, detail="Cannot delete a running job, cancel it first")
+    assets = db.execute(select(AudioAsset).where(AudioAsset.job_id == job_id)).scalars().all()
+    for asset in assets:
+        p = Path(asset.file_path)
+        if p.exists():
+            p.unlink()
+        db.delete(asset)
+    db.delete(job)
+    db.commit()
+    return {"detail": "deleted"}

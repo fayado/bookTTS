@@ -163,6 +163,7 @@ uvicorn app.main:app --reload --port 8000
 | PATCH | `/api/chapters/{chapter_id}` | 更新章节标题 / 正文 / 排除状态 |
 | POST | `/api/books/{book_id}/chapters/merge` | 合并多个章节 |
 | POST | `/api/books/{book_id}/chapters/split` | 拆分单个章节 |
+| DELETE | `/api/books/{book_id}` | 删除书籍及其全部关联数据（章节、任务、音频文件） |
 
 ### 页面路由（非 API，供浏览器访问）
 
@@ -198,6 +199,7 @@ uvicorn app.main:app --reload --port 8000
 | POST | `/api/books/{book_id}/jobs` | 创建 TTS 任务 |
 | GET | `/api/jobs/{job_id}` | 查询任务状态 |
 | POST | `/api/jobs/{job_id}/cancel` | 取消任务 |
+| DELETE | `/api/jobs/{job_id}` | 删除任务及其音频文件（运行中的任务需先取消） |
 | GET | `/api/jobs/{job_id}/events` | SSE 实时进度流 |
 | GET | `/api/chapters/{chapter_id}/audio` | 下载 / 播放单章 WAV |
 | GET | `/api/books/{book_id}/download` | 下载整书 ZIP |

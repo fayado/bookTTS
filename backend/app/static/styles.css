@@ -93,6 +93,14 @@ button.secondary {
   background: #374151;
 }
 
+button.danger {
+  background: #dc2626;
+}
+
+button.danger:hover {
+  background: #b91c1c;
+}
+
 button.small {
   padding: 0.35rem 0.7rem;
   font-size: 0.85rem;

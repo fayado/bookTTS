@@ -315,3 +315,14 @@ async def upload_reference_audio(
     db.commit()
     db.refresh(narrator)
     return {"reference_audio_path": narrator.reference_audio_path, "voice_mode": narrator.voice_mode}
+
+
+@router.delete("/books/{book_id}")
+def delete_book(book_id: int, db: Session = Depends(get_db)) -> dict[str, str]:
+    book = db.get(Book, book_id)
+    if book is None:
+        raise HTTPException(status_code=404, detail="Book not found")
+    storage.delete_book_data(book_id)
+    db.delete(book)
+    db.commit()
+    return {"detail": "deleted"}

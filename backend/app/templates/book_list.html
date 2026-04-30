@@ -41,6 +41,7 @@
               <td class="muted">{{ book.created_at }}</td>
               <td>
                 <a href="/books/{{ book.id }}"><button type="button" class="small">查看</button></a>
+                <button type="button" class="small danger" onclick="deleteBook({{ book.id }}, '{{ book.title }}')">删除</button>
               </td>
             </tr>
             {% endfor %}
@@ -51,5 +52,17 @@
         {% endif %}
       </section>
     </main>
+    <script>
+      async function deleteBook(bookId, title) {
+        if (!confirm(`确定删除《${title}》？此操作不可恢复。`)) return;
+        try {
+          const resp = await fetch(`/api/books/${bookId}`, { method: 'DELETE' });
+          if (!resp.ok) throw new Error(await resp.text());
+          location.reload();
+        } catch (e) {
+          alert('删除失败：' + e.message);
+        }
+      }
+    </script>
   </body>
 </html>

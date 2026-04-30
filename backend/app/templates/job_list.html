@@ -43,6 +43,7 @@
               <td class="muted">{{ item.job.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
               <td>
                 <a href="/jobs/{{ item.job.id }}"><button type="button" class="small">查看</button></a>
+                <button type="button" class="small danger" onclick="deleteJob({{ item.job.id }})">删除</button>
               </td>
             </tr>
             {% endfor %}
@@ -53,5 +54,17 @@
         {% endif %}
       </section>
     </main>
+    <script>
+      async function deleteJob(jobId) {
+        if (!confirm('确定删除此任务？此操作不可恢复。')) return;
+        try {
+          const resp = await fetch(`/api/jobs/${jobId}`, { method: 'DELETE' });
+          if (!resp.ok) throw new Error(await resp.text());
+          location.reload();
+        } catch (e) {
+          alert('删除失败：' + e.message);
+        }
+      }
+    </script>
   </body>
 </html>

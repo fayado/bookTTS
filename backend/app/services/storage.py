@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 import zipfile
 from pathlib import Path
 from typing import Iterable
@@ -70,3 +71,8 @@ class StorageService:
                 if file_path.exists():
                     zf.write(file_path, arcname=arcname)
         return zip_path
+
+    def delete_book_data(self, book_id: int) -> None:
+        root = self.book_root(book_id)
+        if root.exists():
+            shutil.rmtree(root)
