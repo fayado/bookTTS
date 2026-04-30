@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "booktts-xm"
+version = "0.1.0"
+description = "FastAPI audiobook production app for TXT novels with OmniVoice TTS (Voice Cloning, Voice Design)"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.116,<1.0",
+  "uvicorn[standard]>=0.35,<1.0",
+  "sqlalchemy>=2.0,<3.0",
+  "jinja2>=3.1,<4.0",
+  "python-multipart>=0.0.9,<1.0",
+  "pydantic>=2.11,<3.0",
+  "pydantic-settings>=2.8,<3.0",
+  "soundfile>=0.13,<1.0",
+  "numpy>=2.2,<3.0",
+]
+
+[project.optional-dependencies]
+tts = [
+  "omnivoice>=0.1,<1.0",
+]
+dev = [
+  "pytest>=8.3,<9.0",
+  "httpx>=0.28,<1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]

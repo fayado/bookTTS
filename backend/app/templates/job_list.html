@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>任务历史 - BookTTS_XM</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <h1>BookTTS_XM</h1>
+        <nav class="nav-links">
+          <a href="/">首页</a>
+          <a href="/books">书籍列表</a>
+          <a href="/jobs" class="active">任务历史</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="card">
+        <h2>历史任务</h2>
+        {% if jobs %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>任务 ID</th>
+              <th>书籍</th>
+              <th>状态</th>
+              <th>章节进度</th>
+              <th>分段进度</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in jobs %}
+            <tr>
+              <td><a href="/jobs/{{ item.job.id }}">{{ item.job.id }}</a></td>
+              <td><a href="/books/{{ item.book.id }}">{{ item.book.title }}</a></td>
+              <td><span class="badge {{ 'ok' if item.job.status == 'completed' else ('warn' if item.job.status in ['queued','running'] else ('err' if item.job.status == 'failed' else '')) }}">{{ item.job.status }}</span></td>
+              <td>{{ item.job.completed_chapters }}/{{ item.job.total_chapters }}</td>
+              <td>{{ item.job.completed_segments }}/{{ item.job.total_segments }}</td>
+              <td class="muted">{{ item.job.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td>
+                <a href="/jobs/{{ item.job.id }}"><button type="button" class="small">查看</button></a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="muted">暂无任务记录。</p>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>
