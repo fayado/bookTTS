@@ -3,7 +3,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, computed_field
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -50,18 +50,6 @@ class Settings(BaseSettings):
     # TTS 文本分段参数：目标字数和最大字数
     segment_target_chars: int = Field(default=140, alias="SEGMENT_TARGET_CHARS")
     segment_max_chars: int = Field(default=220, alias="SEGMENT_MAX_CHARS")
-
-    @computed_field
-    @property
-    def templates_dir(self) -> Path:
-        """Jinja2 模板目录路径。"""
-        return BASE_DIR / "backend" / "app" / "templates"
-
-    @computed_field
-    @property
-    def static_dir(self) -> Path:
-        """静态文件目录路径（CSS、JS）。"""
-        return BASE_DIR / "backend" / "app" / "static"
 
     def ensure_directories(self) -> None:
         """确保数据目录结构存在。"""
