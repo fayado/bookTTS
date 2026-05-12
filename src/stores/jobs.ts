@@ -40,13 +40,24 @@ export const useJobsStore = defineStore('jobs', () => {
   ) {
     closeJobEvents()
     eventSource = api.createJobEventSource(jobId)
-    eventSource.addEventListener('progress', (event) => {
+    eventSource.addEventListener('progress', async (event) => {
       const data = JSON.parse((event as MessageEvent).data) as TTSJob
       currentJob.value = data
       onUpdate(data)
       if (['completed', 'failed', 'canceled'].includes(data.status)) {
         closeJobEvents()
         onDone()
+        // Send system notification for terminal states
+        try {
+          const { sendNotification } = await import('@tauri-apps/plugin-notification')
+          if (data.status === 'completed') {
+            sendNotification({ title: 'BookTTS_XM', body: 'TTS 任务已完成' })
+          } else if (data.status === 'failed') {
+            sendNotification({ title: 'BookTTS_XM', body: 'TTS 任务失败' })
+          }
+        } catch {
+          // Not in Tauri environment, skip notification
+        }
       }
     })
     eventSource.addEventListener('error', () => {
