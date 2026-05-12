@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api.routes import books, jobs
+from app.api.routes import books, jobs, settings as settings_router
 from app.core.config import get_settings
 from app.db.session import init_db
 
@@ -35,6 +35,7 @@ def create_app() -> FastAPI:
 
     app.include_router(books.router)
     app.include_router(jobs.router)
+    app.include_router(settings_router.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:
