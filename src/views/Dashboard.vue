@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useBooksStore } from '@/stores/books'
 import { useJobsStore } from '@/stores/jobs'
 import { useFileAssociationStore } from '@/stores/fileAssociation'
+import { statusType } from '@/utils/status'
 import UploadDialog from '@/components/UploadDialog.vue'
 
 const router = useRouter()
@@ -24,13 +25,6 @@ watch(() => fileAssocStore.pendingOpen, (pending) => {
     fileAssocStore.consume()
   }
 })
-
-function statusType(status: string): string {
-  if (status === 'completed') return 'success'
-  if (status === 'failed') return 'danger'
-  if (status === 'running' || status === 'queued') return 'warning'
-  return 'info'
-}
 </script>
 
 <template>

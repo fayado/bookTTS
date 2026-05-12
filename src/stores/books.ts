@@ -58,6 +58,13 @@ export const useBooksStore = defineStore('books', () => {
     }
   }
 
+  async function mergeSelectedChapters(bookId: number, chapterIds: number[]) {
+    await api.mergeChapters(bookId, chapterIds)
+    if (currentBook.value?.id === bookId) {
+      await fetchBook(bookId)
+    }
+  }
+
   return {
     books,
     currentBook,
@@ -68,5 +75,6 @@ export const useBooksStore = defineStore('books', () => {
     removeBook,
     saveChapter,
     saveVoiceConfig,
+    mergeSelectedChapters,
   }
 })

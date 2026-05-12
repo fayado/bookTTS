@@ -5,7 +5,6 @@ import { ElMessage } from 'element-plus'
 import { useBooksStore } from '@/stores/books'
 import { useJobsStore } from '@/stores/jobs'
 import VoiceConfig from '@/components/VoiceConfig.vue'
-import { mergeChapters } from '@/api/books'
 
 const route = useRoute()
 const router = useRouter()
@@ -64,8 +63,7 @@ async function handleMerge() {
     return
   }
   try {
-    await mergeChapters(bookId.value, selectedChapterIds.value)
-    await booksStore.fetchBook(bookId.value)
+    await booksStore.mergeSelectedChapters(bookId.value, selectedChapterIds.value)
     selectedChapterIds.value = []
     ElMessage.success('章节已合并')
   } catch (e: any) {

@@ -7,15 +7,18 @@ from app.workers.tts_worker import TTSWorker
 
 
 class SuccessfulAdapter:
-    def synthesize_segments_to_file(self, segments, output_path, voice_mode="auto", ref_audio=None, ref_text="", instruct="", pause_ms=250):
+    def synthesize_segments_to_file(self, segments, output_path, voice_mode="auto", ref_audio=None, ref_text="", instruct="", pause_ms=250, on_segment_done=None):
         output = Path(output_path)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_bytes(b"RIFFdemo")
+        if on_segment_done:
+            for i in range(len(segments)):
+                on_segment_done(i + 1, len(segments))
         return TTSResult(sample_rate=24000, duration_seconds=1.0, output_path=output)
 
 
 class FailingAdapter(SuccessfulAdapter):
-    def synthesize_segments_to_file(self, segments, output_path, voice_mode="auto", ref_audio=None, ref_text="", instruct="", pause_ms=250):
+    def synthesize_segments_to_file(self, segments, output_path, voice_mode="auto", ref_audio=None, ref_text="", instruct="", pause_ms=250, on_segment_done=None):
         raise RuntimeError("boom")
 
 

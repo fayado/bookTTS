@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus'
 import { useJobsStore } from '@/stores/jobs'
 import ProgressBar from '@/components/ProgressBar.vue'
 import { getBookDownloadUrl } from '@/api/jobs'
+import { statusType, statusText } from '@/utils/status'
 
 const route = useRoute()
 const router = useRouter()
@@ -40,25 +41,6 @@ async function handleCancel() {
   } catch (e: any) {
     ElMessage.error('取消失败：' + (e.message || '未知错误'))
   }
-}
-
-function statusType(status: string): string {
-  if (status === 'completed') return 'success'
-  if (status === 'failed') return 'danger'
-  if (status === 'running' || status === 'queued') return 'warning'
-  return 'info'
-}
-
-function statusText(status: string): string {
-  const map: Record<string, string> = {
-    queued: '排队中',
-    running: '运行中',
-    completed: '已完成',
-    failed: '失败',
-    canceled: '已取消',
-    cancel_requested: '取消中...',
-  }
-  return map[status] || status
 }
 
 async function handleDownloadBook() {

@@ -1,4 +1,4 @@
-import client from './client'
+import client, { API_BASE } from './client'
 
 export interface TTSJob {
   id: number
@@ -44,13 +44,13 @@ export async function deleteJob(jobId: number): Promise<void> {
 }
 
 export function createJobEventSource(jobId: number): EventSource {
-  return new EventSource(`/api/jobs/${jobId}/events`)
+  return new EventSource(`${API_BASE}/jobs/${jobId}/events`)
 }
 
 export async function getChapterAudioUrl(chapterId: number): Promise<string> {
-  return `/api/chapters/${chapterId}/audio`
+  return `${API_BASE}/chapters/${chapterId}/audio`
 }
 
 export async function getBookDownloadUrl(bookId: number): Promise<string> {
-  return `/api/books/${bookId}/download`
+  return `${API_BASE}/books/${bookId}/download`
 }

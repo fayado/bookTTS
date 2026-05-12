@@ -3,6 +3,7 @@ import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import { useJobsStore } from '@/stores/jobs'
+import { statusType } from '@/utils/status'
 
 const router = useRouter()
 const jobsStore = useJobsStore()
@@ -10,13 +11,6 @@ const jobsStore = useJobsStore()
 onMounted(() => {
   jobsStore.fetchJobs()
 })
-
-function statusType(status: string): string {
-  if (status === 'completed') return 'success'
-  if (status === 'failed') return 'danger'
-  if (status === 'running' || status === 'queued') return 'warning'
-  return 'info'
-}
 
 async function handleDelete(jobId: number) {
   try {
