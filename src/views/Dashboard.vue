@@ -1,18 +1,28 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBooksStore } from '@/stores/books'
 import { useJobsStore } from '@/stores/jobs'
+import { useFileAssociationStore } from '@/stores/fileAssociation'
 import UploadDialog from '@/components/UploadDialog.vue'
 
 const router = useRouter()
 const booksStore = useBooksStore()
 const jobsStore = useJobsStore()
+const fileAssocStore = useFileAssociationStore()
 const showUpload = ref(false)
 
 onMounted(() => {
   booksStore.fetchBooks()
   jobsStore.fetchJobs()
+})
+
+// Auto-open upload dialog when a .txt file is opened via file association
+watch(() => fileAssocStore.pendingOpen, (pending) => {
+  if (pending) {
+    showUpload.value = true
+    fileAssocStore.consume()
+  }
 })
 
 function statusType(status: string): string {

@@ -2,7 +2,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 /// Holds the FastAPI backend child process handle.
 pub struct BackendProcess(Mutex<Option<Child>>);
@@ -42,9 +42,20 @@ fn stop_backend(state: tauri::State<BackendProcess>) -> Result<(), String> {
     Ok(())
 }
 
+/// Extracts .txt file paths from command line arguments (used on Windows
+/// when a file is opened via file association).
+fn extract_file_args() -> Vec<String> {
+    std::env::args()
+        .skip(1) // skip the executable path
+        .filter(|arg| {
+            !arg.starts_with('-') && arg.to_lowercase().ends_with(".txt")
+        })
+        .collect()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(
             tauri_plugin_log::Builder::default()
                 .level(log::LevelFilter::Info)
@@ -118,8 +129,48 @@ pub fn run() {
                 });
             }
 
+            // Check if a .txt file was passed via command line (Windows file association)
+            let file_args = extract_file_args();
+            if !file_args.is_empty() {
+                log::info!("File association args detected: {:?}", file_args);
+                // Delay emit slightly to ensure the frontend has loaded
+                if let Some(window) = app.get_webview_window("main") {
+                    let window_clone = window.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_millis(1500));
+                        let _ = window_clone.emit("file-opened", &file_args);
+                        log::info!("Delayed file-opened event emitted");
+                    });
+                }
+            }
+
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    // Run the event loop and handle file-opened events (macOS/iOS/Android)
+    app.run(|_app_handle, _event| {
+        #[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
+        if let tauri::RunEvent::Opened { urls } = _event {
+            let paths: Vec<String> = urls
+                .iter()
+                .filter_map(|u| u.to_file_path().ok())
+                .filter(|p| {
+                    p.extension()
+                        .map(|e| e.to_string_lossy().to_lowercase() == "txt")
+                        .unwrap_or(false)
+                })
+                .map(|p| p.to_string_lossy().to_string())
+                .collect();
+            if !paths.is_empty() {
+                if let Some(window) = _app_handle.get_webview_window("main") {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                    let _ = window.emit("file-opened", &paths);
+                    log::info!("Opened event: emitted file-opened with {} file(s)", paths.len());
+                }
+            }
+        }
+    });
 }
