@@ -129,6 +129,7 @@ def get_book(book_id: int, db: Session = Depends(get_db)) -> dict[str, object]:
                 "id": chapter.id,
                 "position": chapter.position,
                 "title": chapter.title,
+                "content": chapter.content,
                 "char_count": chapter.char_count,
                 "needs_review": chapter.needs_review,
                 "excluded": chapter.excluded,
