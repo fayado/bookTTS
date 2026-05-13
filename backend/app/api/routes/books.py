@@ -42,6 +42,22 @@ class VoiceConfigPayload(BaseModel):
     instruct_text: str | None = None
 
 
+@router.get("/books")
+def list_books(db: Session = Depends(get_db)) -> list[dict[str, object]]:
+    books = db.execute(select(Book).order_by(Book.id.desc())).scalars().all()
+    result = []
+    for book in books:
+        chapter_count = db.execute(select(Chapter).where(Chapter.book_id == book.id)).scalars().all()
+        result.append({
+            "id": book.id,
+            "title": book.title,
+            "status": book.status,
+            "chapter_count": len(chapter_count),
+            "created_at": book.created_at.isoformat() if book.created_at else None,
+        })
+    return result
+
+
 @router.post("/books")
 async def create_book(
     title: str = Form(...),
