@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.db.models import Book, Chapter, NarratorProfile
+from app.db.models import AudioAsset, Book, Chapter, NarratorProfile
 from app.db.session import get_db
 from app.services.chapter_splitter import split_text_into_chapters
 from app.services.file_parser import parse_txt_bytes, text_char_count
@@ -117,6 +117,18 @@ def get_book(book_id: int, db: Session = Depends(get_db)) -> dict[str, object]:
         raise HTTPException(status_code=404, detail="Book not found")
 
     narrator = book.narrator_profile
+    # Check which chapters have audio
+    chapter_ids = [ch.id for ch in book.chapters]
+    audio_chapter_ids: set[int] = set()
+    if chapter_ids:
+        assets = db.execute(
+            select(AudioAsset.chapter_id).where(
+                AudioAsset.chapter_id.in_(chapter_ids),
+                AudioAsset.asset_type == "chapter_wav",
+            )
+        ).scalars().all()
+        audio_chapter_ids = set(assets)
+
     return {
         "id": book.id,
         "title": book.title,
@@ -134,6 +146,7 @@ def get_book(book_id: int, db: Session = Depends(get_db)) -> dict[str, object]:
                 "needs_review": chapter.needs_review,
                 "excluded": chapter.excluded,
                 "split_confidence": chapter.split_confidence,
+                "has_audio": chapter.id in audio_chapter_ids,
             }
             for chapter in sorted(book.chapters, key=lambda item: item.position)
         ],

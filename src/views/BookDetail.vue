@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useBooksStore } from '@/stores/books'
 import { useJobsStore } from '@/stores/jobs'
+import { API_BASE } from '@/api/client'
 import VoiceConfig from '@/components/VoiceConfig.vue'
 
 const route = useRoute()
@@ -16,10 +17,33 @@ const book = computed(() => booksStore.currentBook)
 const selectedChapterIds = ref<number[]>([])
 const editingChapter = ref<{ id: number; title: string; content: string } | null>(null)
 const showChapterEditor = ref(false)
+const playingChapterId = ref<number | null>(null)
+const audioRef = ref<HTMLAudioElement | null>(null)
 
 onMounted(async () => {
   await booksStore.fetchBook(bookId.value)
 })
+
+function playAudio(chapterId: number) {
+  if (playingChapterId.value === chapterId) {
+    // Stop playing
+    audioRef.value?.pause()
+    playingChapterId.value = null
+    return
+  }
+  playingChapterId.value = chapterId
+  const url = `${API_BASE}/chapters/${chapterId}/audio`
+  if (!audioRef.value) {
+    audioRef.value = new Audio()
+    audioRef.value.addEventListener('ended', () => { playingChapterId.value = null })
+    audioRef.value.addEventListener('error', () => {
+      ElMessage.error('音频加载失败')
+      playingChapterId.value = null
+    })
+  }
+  audioRef.value.src = url
+  audioRef.value.play()
+}
 
 function toggleChapter(id: number) {
   const idx = selectedChapterIds.value.indexOf(id)
@@ -121,7 +145,21 @@ async function handleCreateJob() {
             </template>
           </el-table-column>
           <el-table-column prop="position" label="#" width="50" />
-          <el-table-column prop="title" label="标题" />
+          <el-table-column label="标题">
+            <template #default="{ row }">
+              <span>{{ row.title }}</span>
+              <el-button
+                v-if="row.has_audio"
+                size="small"
+                text
+                :type="playingChapterId === row.id ? 'danger' : 'primary'"
+                style="margin-left:4px;"
+                @click.stop="playAudio(row.id)"
+              >
+                {{ playingChapterId === row.id ? '⏹' : '▶' }}
+              </el-button>
+            </template>
+          </el-table-column>
           <el-table-column prop="char_count" label="字数" width="80" />
           <el-table-column label="状态" width="100">
             <template #default="{ row }">

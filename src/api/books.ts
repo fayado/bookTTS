@@ -17,6 +17,7 @@ export interface Chapter {
   excluded: boolean
   needs_review: boolean
   split_confidence: number | null
+  has_audio: boolean
 }
 
 export interface NarratorProfile {
