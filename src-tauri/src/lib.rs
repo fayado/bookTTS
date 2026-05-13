@@ -4,6 +4,22 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
 use tauri::{Emitter, Manager};
 
+/// Poll the backend health endpoint until it responds or timeout.
+fn wait_for_backend_ready(port: u16, max_retries: u32) -> bool {
+    let url = format!("http://127.0.0.1:{}/health", port);
+    for i in 0..max_retries {
+        if let Ok(resp) = reqwest::blocking::get(&url) {
+            if resp.status().is_success() {
+                log::info!("Backend is ready after {} attempts", i + 1);
+                return true;
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+    log::warn!("Backend did not become ready after {} attempts", max_retries);
+    false
+}
+
 /// Holds the FastAPI backend child process handle.
 pub struct BackendProcess(Mutex<Option<Child>>);
 
@@ -27,7 +43,8 @@ fn start_backend(state: tauri::State<BackendProcess>) -> Result<u16, String> {
         .map_err(|e| format!("Failed to start backend: {}", e))?;
 
     *child_guard = Some(child);
-    log::info!("Backend started on port 8000");
+    log::info!("Backend process spawned, waiting for ready...");
+    wait_for_backend_ready(8000, 30);
     Ok(8000)
 }
 
@@ -78,7 +95,8 @@ pub fn run() {
             {
                 Ok(child) => {
                     *guard = Some(child);
-                    log::info!("Backend started on port 8000");
+                    log::info!("Backend process spawned, waiting for ready...");
+                    wait_for_backend_ready(8000, 30);
                 }
                 Err(e) => {
                     log::error!("Failed to start backend: {}", e);
