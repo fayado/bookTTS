@@ -64,6 +64,32 @@ def create_job(book_id: int, payload: CreateJobPayload, db: Session = Depends(ge
     return {"job_id": job.id, "status": job.status}
 
 
+@router.get("/jobs")
+def list_jobs(db: Session = Depends(get_db)) -> list[dict[str, object]]:
+    jobs = db.execute(select(TTSJob).order_by(TTSJob.id.desc())).scalars().all()
+    result = []
+    for job in jobs:
+        book = db.get(Book, job.book_id)
+        result.append({
+            "job": {
+                "id": job.id,
+                "book_id": job.book_id,
+                "status": job.status,
+                "selected_chapter_ids": job.selected_chapter_ids,
+                "total_chapters": job.total_chapters,
+                "completed_chapters": job.completed_chapters,
+                "total_segments": job.total_segments,
+                "completed_segments": job.completed_segments,
+                "current_chapter_id": job.current_chapter_id,
+                "error_message": job.error_message,
+                "started_at": job.started_at.isoformat() if job.started_at else None,
+                "finished_at": job.finished_at.isoformat() if job.finished_at else None,
+            },
+            "book": {"id": book.id, "title": book.title} if book else {"id": 0, "title": "Unknown"},
+        })
+    return result
+
+
 @router.get("/jobs/{job_id}")
 def get_job(job_id: int, db: Session = Depends(get_db)) -> dict[str, object]:
     job = db.get(TTSJob, job_id)

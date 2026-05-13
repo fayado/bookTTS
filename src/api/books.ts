@@ -64,7 +64,7 @@ export async function getChapters(bookId: number): Promise<Chapter[]> {
 }
 
 export async function updateChapter(bookId: number, chapterId: number, payload: { title?: string; content?: string; excluded?: boolean; needs_review?: boolean }): Promise<void> {
-  await client.patch(`/books/${bookId}/chapters/${chapterId}`, payload)
+  await client.patch(`/chapters/${chapterId}`, payload)
 }
 
 export async function mergeChapters(bookId: number, chapterIds: number[], title?: string): Promise<void> {
