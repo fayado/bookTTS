@@ -26,6 +26,20 @@ fn find_backend_dir() -> PathBuf {
     PathBuf::from("../backend")
 }
 
+/// Resolve the Python executable to use.
+/// Priority: BOOKTTS_PYTHON env var > conda base > system python
+fn find_python() -> String {
+    if let Ok(py) = std::env::var("BOOKTTS_PYTHON") {
+        return py;
+    }
+    // Common conda base location on Windows
+    let conda_py = PathBuf::from(r"D:\ProgramData\miniconda3\python.exe");
+    if conda_py.exists() {
+        return conda_py.to_string_lossy().to_string();
+    }
+    "python".to_string()
+}
+
 /// Spawn a thread that reads the child's stderr and logs each line.
 fn pipe_stderr(child: &mut Child) {
     if let Some(stderr) = child.stderr.take() {
@@ -71,8 +85,10 @@ fn start_backend(state: tauri::State<BackendProcess>) -> Result<u16, String> {
     }
 
     let backend_dir = find_backend_dir();
+    let python = find_python();
     log::info!("Backend directory: {:?}", backend_dir);
-    let child = Command::new("python")
+    log::info!("Python executable: {}", python);
+    let child = Command::new(&python)
         .args(["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"])
         .current_dir(&backend_dir)
         .env("PYTHONPATH", &backend_dir)
@@ -127,8 +143,10 @@ pub fn run() {
             let state = app.state::<BackendProcess>();
             let mut guard = state.0.lock().unwrap();
             let backend_dir = find_backend_dir();
+            let python = find_python();
             log::info!("Backend directory: {:?}", backend_dir);
-            match Command::new("python")
+            log::info!("Python executable: {}", python);
+            match Command::new(&python)
                 .args(["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"])
                 .current_dir(&backend_dir)
                 .env("PYTHONPATH", &backend_dir)
