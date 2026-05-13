@@ -7,5 +7,18 @@ const client = axios.create({
   timeout: 30000,
 })
 
+client.interceptors.request.use((config) => {
+  console.log(`[axios] ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`, config.data instanceof FormData ? '(FormData)' : '')
+  return config
+})
+
+client.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    console.error('[axios] error:', error.message, error.config?.url, error.response?.status)
+    return Promise.reject(error)
+  }
+)
+
 export { API_BASE }
 export default client

@@ -13,6 +13,7 @@ const router = useRouter()
 const title = ref('')
 const file = ref<File | null>(null)
 const uploading = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
 
 function handleClose() {
   emit('update:visible', false)
@@ -20,8 +21,11 @@ function handleClose() {
   file.value = null
 }
 
-function handleFileChange(uploadFile: { raw: File }) {
-  file.value = uploadFile.raw
+function handleFileSelect(e: Event) {
+  const input = e.target as HTMLInputElement
+  if (input.files && input.files.length > 0) {
+    file.value = input.files[0]
+  }
 }
 
 async function handleSubmit() {
@@ -36,6 +40,7 @@ async function handleSubmit() {
     handleClose()
     router.push(`/books/${bookId}`)
   } catch (e: any) {
+    console.error('[UploadDialog] upload failed:', e)
     ElMessage.error('上传失败：' + (e.message || '未知错误'))
   } finally {
     uploading.value = false
@@ -57,18 +62,17 @@ async function handleSubmit() {
         <el-input v-model="title" placeholder="请输入书名" />
       </el-form-item>
       <el-form-item label="TXT 文件">
-        <el-upload
-          :auto-upload="false"
-          :limit="1"
+        <input
+          ref="fileInput"
+          type="file"
           accept=".txt"
-          :on-change="handleFileChange"
-          :file-list="file ? [{ name: file.name }] : []"
-        >
-          <el-button type="primary" plain>选择文件</el-button>
-          <template #tip>
-            <div class="el-upload__tip">仅支持 .txt 格式</div>
-          </template>
-        </el-upload>
+          style="display:none"
+          @change="handleFileSelect"
+        />
+        <el-button type="primary" plain @click="fileInput?.click()">
+          选择文件
+        </el-button>
+        <span v-if="file" style="margin-left:8px;">{{ file.name }}</span>
       </el-form-item>
     </el-form>
     <template #footer>

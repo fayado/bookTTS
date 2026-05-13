@@ -50,6 +50,7 @@ export async function createBook(title: string, file: File, referenceAudio?: Fil
   form.append('book_file', file)
   if (referenceAudio) form.append('reference_audio', referenceAudio)
   if (referenceText) form.append('reference_text', referenceText)
+  console.log('[createBook] POST /books', { title, fileName: file.name, fileSize: file.size })
   const { data } = await client.post('/books', form)
   return data
 }
