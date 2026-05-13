@@ -1,8 +1,45 @@
+use std::io::{BufRead, BufReader};
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
 use tauri::{Emitter, Manager};
+
+/// Find the backend directory by walking up from the current executable or cwd.
+fn find_backend_dir() -> PathBuf {
+    // Try relative to the manifest dir (works in dev mode via cargo)
+    if let Ok(manifest_dir) = std::env::var("CARGO_MANIFEST_DIR") {
+        let candidate = PathBuf::from(&manifest_dir).join("../backend");
+        if candidate.join("app/main.py").exists() {
+            return candidate.canonicalize().unwrap_or(candidate);
+        }
+    }
+    // Try relative to cwd (project root when running tauri dev)
+    if let Ok(cwd) = std::env::current_dir() {
+        let candidate = cwd.join("backend");
+        if candidate.join("app/main.py").exists() {
+            return candidate;
+        }
+    }
+    // Fallback
+    PathBuf::from("../backend")
+}
+
+/// Spawn a thread that reads the child's stderr and logs each line.
+fn pipe_stderr(child: &mut Child) {
+    if let Some(stderr) = child.stderr.take() {
+        std::thread::spawn(move || {
+            let reader = BufReader::new(stderr);
+            for line in reader.lines() {
+                match line {
+                    Ok(l) => log::error!("[backend] {}", l),
+                    Err(e) => log::error!("[backend stderr read error] {}", e),
+                }
+            }
+        });
+    }
+}
 
 /// Poll the backend health endpoint until it responds or timeout.
 fn wait_for_backend_ready(port: u16, max_retries: u32) -> bool {
@@ -33,15 +70,19 @@ fn start_backend(state: tauri::State<BackendProcess>) -> Result<u16, String> {
         return Ok(8000);
     }
 
+    let backend_dir = find_backend_dir();
+    log::info!("Backend directory: {:?}", backend_dir);
     let child = Command::new("python")
         .args(["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"])
-        .current_dir("../backend")
-        .env("PYTHONPATH", ".")
+        .current_dir(&backend_dir)
+        .env("PYTHONPATH", &backend_dir)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("Failed to start backend: {}", e))?;
 
+    let mut child = child;
+    pipe_stderr(&mut child);
     *child_guard = Some(child);
     log::info!("Backend process spawned, waiting for ready...");
     wait_for_backend_ready(8000, 30);
@@ -85,15 +126,18 @@ pub fn run() {
             // Start the FastAPI backend on app launch
             let state = app.state::<BackendProcess>();
             let mut guard = state.0.lock().unwrap();
+            let backend_dir = find_backend_dir();
+            log::info!("Backend directory: {:?}", backend_dir);
             match Command::new("python")
                 .args(["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"])
-                .current_dir("../backend")
-                .env("PYTHONPATH", ".")
+                .current_dir(&backend_dir)
+                .env("PYTHONPATH", &backend_dir)
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
                 .spawn()
             {
-                Ok(child) => {
+                Ok(mut child) => {
+                    pipe_stderr(&mut child);
                     *guard = Some(child);
                     log::info!("Backend process spawned, waiting for ready...");
                     wait_for_backend_ready(8000, 30);
