@@ -1,28 +1,38 @@
 # BookTTS_XM
 
-基于 [OmniVoice](https://github.com/k2-fsa/OmniVoice) 的有声小说制作工具。上传 TXT 小说文件，自动拆分章节，配置语音模式后批量合成 WAV 音频。
+基于 [OmniVoice](https://github.com/k2-fsa/OmniVoice) 的有声小说制作桌面工具。上传 TXT 小说文件，自动拆分章节，配置语音模式后批量合成 WAV 音频。
 
-## 功能概述
+采用 **Tauri 2.x + Vue 3** 架构，前端为 TypeScript SPA，后端为 FastAPI 纯 API 服务，由 Tauri 统一管理进程生命周期。
 
-- **Dashboard 首页**：首页展示最近书籍和最近任务概览，支持快速上传，一目了然掌握系统全貌
-- **TXT 上传与解析**：支持 UTF-8 / UTF-16 / GB18030 / Big5 编码，自动清理 BOM、多余空行、页码标记
-- **智能章节拆分**：识别 `第X章`、`序章`、`楔子` 等中文标题模式；无标题时按段落字数自动分章
-- **章节校对**：在线编辑章节标题和正文，支持拆分 / 合并章节、排除不需要的章节；章节列表支持分页浏览（每页 20 章）
-- **章节试听**：已合成音频的章节旁显示播放按钮，点击即可在线试听，支持互斥播放（同时只播放一个）
+## 功能特性
+
+### 核心功能
+
+- **TXT 上传与解析** — 支持 UTF-8 / UTF-16 / GB18030 / Big5 编码，自动清理 BOM、多余空行、页码标记
+- **智能章节拆分** — 识别 `第X章`、`序章`、`楔子` 等中文标题模式；无标题时按段落字数自动分章
+- **章节校对** — 在线编辑章节标题和正文，支持拆分 / 合并章节、排除不需要的章节
 - **三种语音模式**：
-  - **Voice Cloning**：上传 3-10 秒参考音频，克隆目标声音
-  - **Voice Design**：通过文本描述声音属性（如 `female, young adult, high pitch, british accent`）
-  - **Auto Voice**：模型自动选择声音，无需任何参考
-- **后台批量合成**：内置 Worker 后台线程，按章节逐段合成，段间自动插入停顿
-- **实时进度**：SSE 推送任务进度（逐段更新已完成分段数）
-- **音频下载**：单章 WAV 下载或整书 ZIP 打包下载
+  - **Voice Cloning** — 上传 3-10 秒参考音频，零样本克隆目标声音
+  - **Voice Design** — 通过文本描述声音属性（如 `female, young adult, high pitch, british accent`）
+  - **Auto Voice** — 模型自动选择声音，无需任何参考
+- **后台批量合成** — 内置 Worker 后台线程，按章节逐段合成，段间自动插入停顿
+- **实时进度** — SSE 推送任务进度（逐段更新已完成分段数）
+- **音频下载** — 单章 WAV 下载或整书 ZIP 打包下载
+
+### 桌面功能
+
+- **系统托盘** — 关闭窗口时最小化到托盘，托盘右键菜单可显示窗口或退出
+- **系统通知** — 任务完成或失败时弹出系统通知
+- **文件关联** — 双击 `.txt` 文件直接在 BookTTS_XM 中打开
+- **进程管理** — Tauri 自动管理 FastAPI 后端进程的启动和停止
 
 ## 技术栈
 
-| 组件 | 技术 |
+| 层级 | 技术 |
 |------|------|
-| 后端框架 | FastAPI + Uvicorn |
-| 模板引擎 | Jinja2（服务端渲染） |
+| 桌面壳 | Tauri 2.x（Rust） |
+| 前端 | Vue 3 + TypeScript + Pinia + Element Plus + Vite 6 |
+| 后端 | FastAPI + Uvicorn（纯 API） |
 | 数据库 | SQLite + SQLAlchemy 2.0 |
 | TTS 引擎 | OmniVoice（零样本，646+ 语言） |
 | 音频输出 | 24kHz WAV（soundfile + numpy） |
@@ -33,40 +43,67 @@
 
 ```
 bookTTS_XM/
-├── pyproject.toml                    # 项目配置与依赖
+├── package.json                      # 前端依赖与脚本
+├── vite.config.ts                    # Vite 构建配置
+├── tsconfig.json                     # TypeScript 配置
+├── index.html                        # SPA 入口 HTML
 ├── .env.example                      # 环境变量示例
-├── .gitignore
-├── data/                             # 运行时数据（SQLite、书籍、音频）
-├── backend/
+├── pyproject.toml                    # Python 项目配置
+├── src/                              # Vue 前端源码
+│   ├── main.ts                       # Vue 应用入口
+│   ├── App.vue                       # 根组件（布局 + 文件关联监听）
+│   ├── router/index.ts               # Vue Router 路由配置
+│   ├── api/                          # API 客户端层
+│   │   ├── client.ts                 # Axios 实例（自动切换 dev/prod baseURL）
+│   │   ├── books.ts                  # 书籍 / 章节 / 语音配置 API
+│   │   ├── jobs.ts                   # 任务管理 / SSE / 下载 API
+│   │   └── settings.ts              # 设置 API
+│   ├── stores/                       # Pinia 状态管理
+│   │   ├── books.ts                  # 书籍 CRUD
+│   │   ├── jobs.ts                   # 任务管理 + SSE 订阅
+│   │   ├── settings.ts              # 应用设置
+│   │   └── fileAssociation.ts       # .txt 文件关联桥接
+│   ├── components/                   # 通用组件
+│   │   ├── AppLayout.vue             # VS Code 风格图标侧边栏布局
+│   │   ├── UploadDialog.vue          # 上传对话框
+│   │   ├── VoiceConfig.vue           # 语音模式配置面板
+│   │   └── ProgressBar.vue           # 进度条组件
+│   ├── views/                        # 页面视图
+│   │   ├── Dashboard.vue             # 首页（最近书籍 + 运行中任务）
+│   │   ├── BookList.vue              # 书籍列表
+│   │   ├── BookDetail.vue            # 书籍详情（章节编辑 + 语音配置）
+│   │   ├── JobList.vue               # 任务列表
+│   │   ├── JobDetail.vue             # 任务详情（SSE 实时进度）
+│   │   └── Settings.vue              # 应用设置
+│   └── utils/
+│       └── status.ts                 # 状态文本/类型映射工具
+├── src-tauri/                        # Tauri Rust 源码
+│   ├── Cargo.toml                    # Rust 依赖
+│   ├── tauri.conf.json               # Tauri 配置（窗口、托盘、文件关联）
+│   ├── capabilities/default.json     # 权限声明
+│   └── src/
+│       ├── main.rs                   # Rust 入口
+│       └── lib.rs                    # 核心逻辑（进程管理、托盘、通知、文件关联）
+├── backend/                          # FastAPI 后端
 │   └── app/
-│       ├── main.py                   # FastAPI 应用入口（含 Worker 启动）
+│       ├── main.py                   # FastAPI 应用入口（纯 API，含 Worker 启动）
 │       ├── core/
-│       │   └── config.py             # 配置（OmVoice 参数）
+│       │   └── config.py             # 配置（OmniVoice 参数）
 │       ├── db/
-│       │   ├── models.py             # ORM 模型（Book, Chapter, NarratorProfile, TTSJob, AudioAsset）
+│       │   ├── models.py             # ORM 模型
 │       │   └── session.py            # SQLAlchemy 会话管理
 │       ├── api/routes/
-│       │   ├── pages.py              # 页面路由（Jinja2 渲染）
 │       │   ├── books.py              # 书籍 / 章节 / Voice 配置 API
-│       │   └── jobs.py               # 任务创建、查询、取消、SSE 进度
+│       │   ├── jobs.py               # 任务创建、查询、取消、SSE 进度
+│       │   └── settings.py           # 设置读取与更新 API
 │       ├── services/
 │       │   ├── file_parser.py        # TXT 解析与文本归一化
 │       │   ├── chapter_splitter.py   # 章节拆分
 │       │   ├── text_segmenter.py     # 文本分段（按标点拆成短句）
 │       │   ├── tts_adapter.py        # OmniVoice TTS 适配器
 │       │   └── storage.py            # 文件存储路径管理
-│       ├── workers/
-│       │   └── tts_worker.py         # TTS 合成 Worker（随 Web 服务一同启动）
-│       ├── templates/                # Jinja2 HTML 模板
-│       │   ├── home.html             # 首页 Dashboard（快速上传 + 最近书籍/任务）
-│       │   ├── upload.html           # 上传页（旧版，已迁移至 home.html）
-│       │   ├── book_list.html
-│       │   ├── book_detail.html      # 章节校对（分页） + 音频试听 + Voice 配置 UI
-│       │   ├── job_list.html
-│       │   └── job_detail.html       # SSE 实时进度
-│       └── static/
-│           ├── styles.css
-│           └── app.js
+│       └── workers/
+│           └── tts_worker.py         # TTS 合成 Worker
 └── backend/tests/                    # 测试
     ├── conftest.py
     ├── test_chapter_splitter.py
@@ -76,11 +113,22 @@ bookTTS_XM/
 
 ## 快速开始
 
-### 1. 安装依赖
+### 环境要求
+
+- **Node.js** >= 18
+- **Python** >= 3.10
+- **Rust** >= 1.75（Tauri 2.x 要求）
+- **CUDA**（可选，GPU 加速推理）
+
+### 1. 安装前端依赖
 
 ```bash
-cd D:\project\bookTTS_XM
+npm install
+```
 
+### 2. 安装 Python 依赖
+
+```bash
 # 基础依赖（不含 OmniVoice）
 pip install -e .
 
@@ -91,9 +139,7 @@ pip install omnivoice
 pip install -e ".[dev]"
 ```
 
-### 2. 下载 OmniVoice 模型
-
-模型已下载到本地目录 `E:\models\OmniVoice`。如需从 HuggingFace 重新下载：
+### 3. 下载 OmniVoice 模型
 
 ```bash
 # 方式一：通过 huggingface-cli
@@ -104,13 +150,9 @@ export HF_ENDPOINT=https://hf-mirror.com
 huggingface-cli download k2-fsa/OmniVoice --local-dir E:/models/OmniVoice
 ```
 
-### 3. 配置环境变量
+### 4. 配置环境变量
 
 复制 `.env.example` 为 `.env`，按需修改：
-
-```bash
-cp .env.example .env
-```
 
 ```env
 # 数据存储目录
@@ -127,53 +169,51 @@ TTS_GUIDANCE_SCALE=2.0           # 引导强度
 TTS_SPEED=1.0                    # 语速（1.0 为正常）
 ```
 
-### 4. 启动服务
+### 5. 启动开发模式
 
 ```bash
-# 设置 Python 路径（确保从项目根目录运行）
-set PYTHONPATH=D:\project\bookTTS_XM\backend
-
-# 启动服务（Web + TTS Worker 一体化）
-uvicorn app.main:app --reload --port 8000
+# 同时启动 Vite 前端 + FastAPI 后端 + Tauri 桌面壳
+npm run tauri dev
 ```
 
-访问 http://localhost:8000 进入首页 Dashboard。TTS Worker 作为守护线程随服务一同启动，无需单独启动。
+Tauri 会自动：
+- 启动 Vite 开发服务器（`localhost:5173`）
+- 启动 FastAPI 后端（`localhost:8000`）
+- 打开桌面窗口，加载前端页面
+
+### 6. 构建生产版本
+
+```bash
+npm run tauri build
+```
+
+构建产物位于 `src-tauri/target/release/bundle/`，包含 Windows 安装包（`.msi` / `.exe`）。
 
 ## 使用流程
 
-1. **上传小说**：在首页 Dashboard 顶部输入书名，选择 TXT 文件，点击"上传并拆章"；上传后自动跳转到书籍详情页
-2. **配置语音**：在书籍详情页顶部选择语音模式
-   - Voice Cloning：上传参考音频 + 填写对应文本
-   - Voice Design：输入声音描述（如 `male, deep voice, slow pace`）
-   - Auto Voice：直接使用，无需配置
-3. **校对章节**：检查自动拆分的章节，可修改标题 / 正文、拆分 / 合并、排除不需要的章节；章节较多时通过底部页码翻页浏览
-4. **创建任务**：勾选需要合成的章节，点击"创建 TTS 任务"
-5. **查看进度**：跳转到任务详情页，通过 SSE 实时查看合成进度
-6. **试听与下载**：合成完成后，章节列表"音频"列出现播放按钮，点击即可在线试听；也可下载单章 WAV 或整书 ZIP
+1. **启动应用** — 双击桌面图标，或运行 `npm run tauri dev`
+2. **上传小说** — 点击首页"上传"按钮，输入书名，选择 TXT 文件
+3. **配置语音** — 在书籍详情页选择语音模式（clone / design / auto），按需上传参考音频或输入声音描述
+4. **校对章节** — 检查自动拆分的章节，可修改标题 / 正文、合并 / 排除章节
+5. **开始合成** — 勾选需要合成的章节，点击"开始 TTS 合成"
+6. **查看进度** — 跳转到任务详情页，实时查看合成进度
+7. **试听下载** — 合成完成后，可在线试听或下载单章 WAV / 整书 ZIP
 
 ## API 接口
+
+后端运行在 `http://127.0.0.1:8000`，提供以下 REST API：
 
 ### 书籍管理
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
+| GET | `/api/books` | 获取书籍列表 |
 | POST | `/api/books` | 上传 TXT 创建书籍（multipart form） |
-| GET | `/api/books/{book_id}` | 获取书籍信息及章节列表 |
-| GET | `/api/books/{book_id}/chapters` | 获取书籍全部章节（含正文） |
+| GET | `/api/books/{book_id}` | 获取书籍详情及章节列表 |
+| DELETE | `/api/books/{book_id}` | 删除书籍及其全部关联数据 |
 | PATCH | `/api/chapters/{chapter_id}` | 更新章节标题 / 正文 / 排除状态 |
 | POST | `/api/books/{book_id}/chapters/merge` | 合并多个章节 |
 | POST | `/api/books/{book_id}/chapters/split` | 拆分单个章节 |
-| DELETE | `/api/books/{book_id}` | 删除书籍及其全部关联数据（章节、任务、音频文件） |
-
-### 页面路由（非 API，供浏览器访问）
-
-| 路径 | 说明 |
-|------|------|
-| `/` | 首页 Dashboard（快速上传 + 最近书籍 / 任务概览） |
-| `/books` | 书籍列表页 |
-| `/books/{book_id}` | 书籍详情页，支持 `?page=N` 分页（每页 20 章） |
-| `/jobs` | 任务列表页 |
-| `/jobs/{job_id}` | 任务详情页（SSE 实时进度） |
 
 ### 语音配置
 
@@ -182,85 +222,25 @@ uvicorn app.main:app --reload --port 8000
 | PATCH | `/api/books/{book_id}/voice` | 更新语音模式及参数 |
 | POST | `/api/books/{book_id}/reference-audio` | 上传 / 替换参考音频 |
 
-`PATCH /api/books/{book_id}/voice` 请求体：
-
-```json
-{
-  "voice_mode": "clone | design | auto",
-  "reference_text": "参考音频对应的文本（clone 模式可选）",
-  "instruct_text": "声音描述（design 模式必填）"
-}
-```
-
 ### 任务管理
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
+| GET | `/api/jobs` | 获取任务列表 |
 | POST | `/api/books/{book_id}/jobs` | 创建 TTS 任务 |
 | GET | `/api/jobs/{job_id}` | 查询任务状态 |
 | POST | `/api/jobs/{job_id}/cancel` | 取消任务 |
-| DELETE | `/api/jobs/{job_id}` | 删除任务及其音频文件（运行中的任务需先取消） |
+| DELETE | `/api/jobs/{job_id}` | 删除任务及其音频文件 |
 | GET | `/api/jobs/{job_id}/events` | SSE 实时进度流 |
 | GET | `/api/chapters/{chapter_id}/audio` | 下载 / 播放单章 WAV |
 | GET | `/api/books/{book_id}/download` | 下载整书 ZIP |
 
-## 数据模型
+### 设置
 
-### NarratorProfile（核心变更）
-
-相比原始 bookTTS 项目，`NarratorProfile` 表新增了两个字段：
-
-| 字段 | 类型 | 说明 |
+| 方法 | 路径 | 说明 |
 |------|------|------|
-| `voice_mode` | String(32) | `"clone"` / `"design"` / `"auto"`，默认 `"auto"` |
-| `instruct_text` | Text (nullable) | Voice Design 模式的声音描述文本 |
-
-移除了 `embedding_path` 字段（OmniVoice 零样本克隆不需要预计算 embedding）。
-
-### 其他模型
-
-- **Book**：书籍元数据（标题、源文件路径、状态）
-- **Chapter**：章节内容（标题、正文、字数、拆分置信度、排除标记）
-- **TTSJob**：合成任务（状态、选中章节、进度计数器、错误信息）
-- **AudioAsset**：音频资产（文件路径、时长、关联章节和任务）
-
-## 语音模式详解
-
-### Voice Cloning（声音克隆）
-
-- 需要上传一段 3-10 秒的参考音频（WAV 格式推荐）
-- 可选填写参考音频对应的文本，有助于提高克隆质量
-- OmniVoice 通过零样本方式从参考音频中提取声音特征，无需预训练
-- 适合需要复现特定人声的场景
-
-### Voice Design（声音设计）
-
-- 通过自然语言描述目标声音的属性
-- 描述示例：
-  - `female, young adult, high pitch, british accent`
-  - `male, deep voice, slow pace, calm tone`
-  - `elderly woman, warm voice, gentle speaking`
-- 适合没有参考音频但对声音有明确要求的场景
-
-### Auto Voice（自动语音）
-
-- 无需任何参考，模型自动选择适合的声音
-- 适合快速预览或对声音无特殊要求的场景
-
-## 运行测试
-
-```bash
-pytest
-```
-
-全部 14 个测试用例覆盖：
-
-- 章节拆分（标题识别、前言处理、回退拆分）
-- 书籍 CRUD 流程（上传、更新、拆分、合并）
-- Voice 配置 API（模式切换、参考音频上传）
-- 任务创建验证（auto / clone / design 模式前置条件）
-- Worker 合成流程（成功路径、失败路径）
-- 任务取消（排队中取消、运行中取消）
+| GET | `/api/settings` | 获取当前配置 |
+| PATCH | `/api/settings` | 更新配置（写入 `.env` 并刷新缓存） |
 
 ## 配置项一览
 
@@ -279,14 +259,72 @@ pytest
 | `SEGMENT_TARGET_CHARS` | `140` | 分段目标字数 |
 | `SEGMENT_MAX_CHARS` | `220` | 分段最大字数 |
 
-## 与 bookTTS（Qwen3-TTS 版）的主要差异
+## 运行测试
 
-| 项目 | bookTTS（Qwen3-TTS） | bookTTS_XM（OmniVoice） |
-|------|----------------------|--------------------------|
-| TTS 引擎 | Qwen3-TTS（本地模型） | OmniVoice（本地模型 / HuggingFace） |
-| 语音模式 | 固定为模型类型决定 | 运行时切换 clone / design / auto |
-| 克隆方式 | 预计算 speaker embedding | 零样本，直接传音频路径 |
-| 启动时校验 | 需要本地模型目录存在 | 模型懒加载，无需启动校验 |
-| 输出采样率 | 依模型而定 | 固定 24kHz |
-| 语言支持 | 中文为主 | 646+ 语言 |
-| 服务架构 | Web + Worker 分别启动 | Web + Worker 一体化（后台线程） |
+```bash
+# 设置 Python 路径
+set PYTHONPATH=D:\project\bookTTS_XM\backend
+
+# 运行全部测试
+pytest
+```
+
+14 个测试用例覆盖：
+
+- 章节拆分（标题识别、前言处理、回退拆分）
+- 书籍 CRUD 流程（上传、更新、拆分、合并）
+- Voice 配置 API（模式切换、参考音频上传）
+- 任务创建验证（auto / clone / design 模式前置条件）
+- Worker 合成流程（成功路径、失败路径）
+- 任务取消（排队中取消、运行中取消）
+
+## 架构说明
+
+### 进程模型
+
+```
+┌─────────────────────────────────────────────────┐
+│                  Tauri (Rust)                    │
+│  ┌──────────────┐    ┌────────────────────────┐ │
+│  │  系统托盘     │    │   WebView (Vue SPA)    │ │
+│  │  文件关联     │    │   http://localhost:5173 │ │
+│  │  系统通知     │    │         ↕ API          │ │
+│  └──────────────┘    └────────────────────────┘ │
+│         │                       │                │
+│         │ 管理进程              │ HTTP            │
+│         ↓                       ↓                │
+│  ┌────────────────────────────────────────────┐ │
+│  │          FastAPI (Python)                   │ │
+│  │          http://127.0.0.1:8000              │ │
+│  │  ┌─────────┐  ┌──────────┐  ┌──────────┐  │ │
+│  │  │ Books   │  │ Jobs     │  │ Settings │  │ │
+│  │  │ API     │  │ API+SSE  │  │ API      │  │ │
+│  │  └────┬────┘  └────┬─────┘  └──────────┘  │ │
+│  │       │            │                        │ │
+│  │  ┌────┴────────────┴───────┐               │ │
+│  │  │    TTS Worker (线程)     │               │ │
+│  │  │    OmniVoice Engine     │               │ │
+│  │  └─────────────────────────┘               │ │
+│  └────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
+```
+
+### 开发模式 vs 生产模式
+
+| 方面 | 开发模式 (`npm run tauri dev`) | 生产模式 (`npm run tauri build`) |
+|------|-------------------------------|----------------------------------|
+| 前端 | Vite dev server (`localhost:5173`) | 内嵌在 Tauri WebView 中（`../dist`） |
+| 后端 | 需手动启动 `uvicorn` | Tauri 自动启动/停止 `uvicorn` |
+| API 代理 | Vite proxy → `localhost:8000` | 直连 `http://127.0.0.1:8000` |
+| 热更新 | 前端热更新，后端需重启 | 无热更新 |
+
+### 关键设计决策
+
+- **模型懒加载** — `OmniVoiceAdapter.ensure_model_loaded()` 在首次调用 TTS 时才导入 torch 和加载模型，启动时不需要安装 OmniVoice
+- **事务边界划分** — Worker 先开短会话领取任务（设为 "running"），关闭后执行耗时合成，再开新会话更新进度，避免长时间占用数据库连接
+- **Settings 缓存** — `get_settings()` 使用 `@lru_cache`，Settings API 更新配置后自动清除缓存
+- **SSE 进度推送** — 任务创建后通过 Server-Sent Events 实时推送合成进度，前端 Pinia store 自动管理订阅和清理
+
+## 许可证
+
+MIT
