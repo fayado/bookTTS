@@ -134,8 +134,12 @@ def get_book(book_id: int, db: Session = Depends(get_db)) -> dict[str, object]:
         "title": book.title,
         "status": book.status,
         "chapter_count": len(book.chapters),
-        "has_reference_audio": bool(narrator and narrator.reference_audio_path),
-        "voice_mode": narrator.voice_mode if narrator else "auto",
+        "narrator": {
+            "voice_mode": narrator.voice_mode,
+            "reference_text": narrator.reference_text or "",
+            "instruct_text": narrator.instruct_text or "",
+            "reference_audio_path": narrator.reference_audio_path,
+        } if narrator else None,
         "chapters": [
             {
                 "id": chapter.id,
