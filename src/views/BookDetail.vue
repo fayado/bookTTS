@@ -102,7 +102,9 @@ async function handleCreateJob() {
     ElMessage.success('任务已创建')
     router.push(`/jobs/${jobId}`)
   } catch (e: any) {
-    ElMessage.error('创建任务失败：' + (e.message || '未知错误'))
+    const detail = e.response?.data?.detail || e.message || '未知错误'
+    console.error('[handleCreateJob] error:', detail, e.response?.data)
+    ElMessage.error('创建任务失败：' + detail)
   }
 }
 </script>
