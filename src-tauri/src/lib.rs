@@ -47,8 +47,12 @@ fn pipe_stderr(child: &mut Child) {
             let reader = BufReader::new(stderr);
             for line in reader.lines() {
                 match line {
-                    Ok(l) => log::error!("[backend] {}", l),
-                    Err(e) => log::error!("[backend stderr read error] {}", e),
+                    Ok(l) => {
+                        if !l.trim().is_empty() {
+                            log::error!("[backend] {}", l);
+                        }
+                    }
+                    Err(_) => break,
                 }
             }
         });
@@ -92,6 +96,7 @@ fn start_backend(state: tauri::State<BackendProcess>) -> Result<u16, String> {
         .args(["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"])
         .current_dir(&backend_dir)
         .env("PYTHONPATH", &backend_dir)
+        .env("PYTHONIOENCODING", "utf-8")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -150,6 +155,7 @@ pub fn run() {
                 .args(["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"])
                 .current_dir(&backend_dir)
                 .env("PYTHONPATH", &backend_dir)
+                .env("PYTHONIOENCODING", "utf-8")
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
                 .spawn()
