@@ -18,42 +18,53 @@ const selectedChapterIds = ref<number[]>([])
 const editingChapter = ref<{ id: number; title: string; content: string } | null>(null)
 const showChapterEditor = ref(false)
 const playingChapterId = ref<number | null>(null)
-const audioRef = ref<HTMLAudioElement | null>(null)
+let audioEl: HTMLAudioElement | null = null
+let stopping = false
 
 onMounted(async () => {
   await booksStore.fetchBook(bookId.value)
 })
 
 onUnmounted(() => {
-  if (audioRef.value) {
-    audioRef.value.pause()
-    audioRef.value.src = ''
-    audioRef.value = null
+  if (audioEl) {
+    stopping = true
+    audioEl.pause()
+    audioEl.src = ''
+    audioEl = null
+    playingChapterId.value = null
   }
 })
 
 function playAudio(chapterId: number) {
   if (playingChapterId.value === chapterId) {
     // Stop playing
-    audioRef.value?.pause()
-    audioRef.value!.src = ''
+    if (audioEl) {
+      stopping = true
+      audioEl.pause()
+      audioEl.src = ''
+      audioEl = null
+    }
     playingChapterId.value = null
     return
   }
   // Stop any currently playing audio
-  if (audioRef.value) {
-    audioRef.value.pause()
-    audioRef.value.src = ''
+  if (audioEl) {
+    stopping = true
+    audioEl.pause()
+    audioEl.src = ''
+    audioEl = null
   }
+  stopping = false
   playingChapterId.value = chapterId
   const url = `${API_BASE}/chapters/${chapterId}/audio`
-  audioRef.value = new Audio(url)
-  audioRef.value.addEventListener('ended', () => { playingChapterId.value = null })
-  audioRef.value.addEventListener('error', () => {
+  audioEl = new Audio(url)
+  audioEl.addEventListener('ended', () => { playingChapterId.value = null })
+  audioEl.addEventListener('error', () => {
+    if (stopping) return // ignore errors from intentional stop
     ElMessage.error('音频加载失败')
     playingChapterId.value = null
   })
-  audioRef.value.play()
+  audioEl.play()
 }
 
 function toggleChapter(id: number) {
