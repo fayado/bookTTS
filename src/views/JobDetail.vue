@@ -54,7 +54,10 @@ async function handleDownloadBook() {
   <div v-if="job">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
       <h2 style="margin:0;">任务 #{{ job.id }}</h2>
-      <el-button @click="router.push(`/jobs`)">返回列表</el-button>
+      <div style="display:flex;gap:8px;">
+        <el-button @click="router.push(`/jobs`)">返回任务列表</el-button>
+        <el-button @click="router.push(`/books/${job.book_id}`)">返回章节列表</el-button>
+      </div>
     </div>
 
     <el-card>
