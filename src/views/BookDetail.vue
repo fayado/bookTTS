@@ -1,71 +1,27 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useBooksStore } from '@/stores/books'
 import { useJobsStore } from '@/stores/jobs'
-import { API_BASE } from '@/api/client'
+import { useAudioPlayerStore } from '@/stores/audioPlayer'
 import VoiceConfig from '@/components/VoiceConfig.vue'
 
 const route = useRoute()
 const router = useRouter()
 const booksStore = useBooksStore()
 const jobsStore = useJobsStore()
+const audioPlayer = useAudioPlayerStore()
 
 const bookId = computed(() => Number(route.params.id))
 const book = computed(() => booksStore.currentBook)
 const selectedChapterIds = ref<number[]>([])
 const editingChapter = ref<{ id: number; title: string; content: string } | null>(null)
 const showChapterEditor = ref(false)
-const playingChapterId = ref<number | null>(null)
-let audioEl: HTMLAudioElement | null = null
-let stopping = false
 
 onMounted(async () => {
   await booksStore.fetchBook(bookId.value)
 })
-
-onUnmounted(() => {
-  if (audioEl) {
-    stopping = true
-    audioEl.pause()
-    audioEl.src = ''
-    audioEl = null
-    playingChapterId.value = null
-  }
-})
-
-function playAudio(chapterId: number) {
-  if (playingChapterId.value === chapterId) {
-    // Stop playing
-    if (audioEl) {
-      stopping = true
-      audioEl.pause()
-      audioEl.src = ''
-      audioEl = null
-    }
-    playingChapterId.value = null
-    return
-  }
-  // Stop any currently playing audio
-  if (audioEl) {
-    stopping = true
-    audioEl.pause()
-    audioEl.src = ''
-    audioEl = null
-  }
-  stopping = false
-  playingChapterId.value = chapterId
-  const url = `${API_BASE}/chapters/${chapterId}/audio`
-  audioEl = new Audio(url)
-  audioEl.addEventListener('ended', () => { playingChapterId.value = null })
-  audioEl.addEventListener('error', () => {
-    if (stopping) return // ignore errors from intentional stop
-    ElMessage.error('音频加载失败')
-    playingChapterId.value = null
-  })
-  audioEl.play()
-}
 
 function toggleChapter(id: number) {
   const idx = selectedChapterIds.value.indexOf(id)
@@ -176,11 +132,11 @@ async function handleCreateJob() {
                 v-if="row.has_audio"
                 size="small"
                 text
-                :type="playingChapterId === row.id ? 'danger' : 'primary'"
+                :type="audioPlayer.playingChapterId === row.id ? 'danger' : 'primary'"
                 style="margin-left:4px;"
-                @click.stop="playAudio(row.id)"
+                @click.stop="audioPlayer.play(row.id)"
               >
-                {{ playingChapterId === row.id ? '⏹' : '▶' }}
+                {{ audioPlayer.playingChapterId === row.id ? '⏹' : '▶' }}
               </el-button>
             </template>
           </el-table-column>
