@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useBooksStore } from '@/stores/books'
@@ -24,24 +24,35 @@ onMounted(async () => {
   await booksStore.fetchBook(bookId.value)
 })
 
+onUnmounted(() => {
+  if (audioRef.value) {
+    audioRef.value.pause()
+    audioRef.value.src = ''
+    audioRef.value = null
+  }
+})
+
 function playAudio(chapterId: number) {
   if (playingChapterId.value === chapterId) {
     // Stop playing
     audioRef.value?.pause()
+    audioRef.value!.src = ''
     playingChapterId.value = null
     return
   }
+  // Stop any currently playing audio
+  if (audioRef.value) {
+    audioRef.value.pause()
+    audioRef.value.src = ''
+  }
   playingChapterId.value = chapterId
   const url = `${API_BASE}/chapters/${chapterId}/audio`
-  if (!audioRef.value) {
-    audioRef.value = new Audio()
-    audioRef.value.addEventListener('ended', () => { playingChapterId.value = null })
-    audioRef.value.addEventListener('error', () => {
-      ElMessage.error('音频加载失败')
-      playingChapterId.value = null
-    })
-  }
-  audioRef.value.src = url
+  audioRef.value = new Audio(url)
+  audioRef.value.addEventListener('ended', () => { playingChapterId.value = null })
+  audioRef.value.addEventListener('error', () => {
+    ElMessage.error('音频加载失败')
+    playingChapterId.value = null
+  })
   audioRef.value.play()
 }
 
